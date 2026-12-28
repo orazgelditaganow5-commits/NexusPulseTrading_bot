@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analiz Trading Bot Panel</title>
+<style>
+  :root{--bg:#070b14;--card:#0e1626;--card2:#142038;--line:#223252;--txt:#eef4ff;--mut:#8ea2c6;--acc:#00c8ff;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{margin:0;background:radial-gradient(circle at top,#112040,var(--bg) 60%);color:var(--txt);padding:14px}
+  .wrap{max-width:440px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+  .title{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px}
+  .sub{color:var(--mut);font-size:12px;margin-top:4px}
+  .pill{font-size:11px;padding:4px 9px;border-radius:999px;background:#10293d;color:var(--acc);border:1px solid #1e4b6b}
+  select{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:15px;font-weight:600}
+  .row-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin:12px 0 8px}
+  .grid-dur{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .dur-btn{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 0;font-weight:700;font-size:12px;cursor:pointer}
+  .dur-btn.active{border-color:var(--warn);color:var(--warn);background:#241c0d}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .m-box{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .m-lbl{font-size:10px;color:var(--mut)}
+  .m-val{font-size:13px;font-weight:700;margin-top:4px;color:var(--acc)}
+  .status-box{text-align:center;padding:18px 12px;border-radius:14px;background:#0a1220;border:1px dashed #2a3e66;margin:12px 0}
+  .sig-main{font-size:22px;font-weight:800;letter-spacing:.5px}
+  .call{color:var(--ok)}.put{color:var(--bad)}.wait{color:var(--mut)}
+  .cta{width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;color:#04111d;background:linear-gradient(90deg,#00d4ff,#0ea5e9);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="title">
+      <span>📊 Analiz Trading Bot</span>
+      <span class="pill" id="modeBadge">DEMO</span>
+    </div>
+    <div class="sub">Kural Tabanlı Teknik Özet & Sinyal Paneli (Simülasyon)</div>
+  </div>
+  <div class="card">
+    <div class="row-lbl"><span>PARİTE SEÇİMİ</span><span id="priceLbl">1.08420</span></div>
+    <select id="pairSel">
+      <option value="EUR/USD">EUR / USD</option>
+      <option value="GBP/USD">GBP / USD</option>
+      <option value="USD/JPY">USD / JPY</option>
+      <option value="AUD/USD">AUD / USD</option>
+      <option value="XAU/USD">XAU / USD</option>
+    </select>
+    <div class="row-lbl"><span>İŞLEM SÜRESİ</span><span id="durLbl">5 SANİYE</span></div>
+    <div class="grid-dur" id="durGrid"></div>
+    <div class="row-lbl"><span>Teknik Özet</span><span style="color:var(--ok)">● HAZIR</span></div>
+    <div class="metrics">
+      <div class="m-box"><div class="m-lbl">RSI (14)</div><div class="m-val" id="rsiVal">58.4</div></div>
+      <div class="m-box"><div class="m-lbl">MACD (12,26)</div><div class="m-val" id="macdVal">Boğa</div></div>
+      <div class="m-box"><div class="m-lbl">EMA (200)</div><div class="m-val" id="emaVal">Trend Üstü</div></div>
+    </div>
+    <div class="status-box">
+      <div style="font-size:11px;color:var(--mut)">Piyasa Analizi & Algoritma Durumu</div>
+      <div class="sig-main wait" id="sigMain">BEKLEMEDE</div>
+      <div class="sub" id="sigSub">Sinyal üretmek için butona basın</div>
+    </div>
+    <button class="cta" onclick="getSignal()">SİNYAL AL</button>
+  </div>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+const mode = (params.get("mode") || "DEMO").toUpperCase();
+document.getElementById("modeBadge").textContent = mode;
+const durations = ["5S","10S","15S","30S","1M","2M"];
+let curDur = "5S";
+const grid = document.getElementById("durGrid");
+durations.forEach(d => {
+  const b = document.createElement("button");
+  b.className = "dur-btn" + (d === curDur ? " active" : "");
+  b.textContent = d;
+  b.onclick = () => {
+    curDur = d;
+    document.querySelectorAll(".dur-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    document.getElementById("durLbl").textContent = d.endsWith("S") ? d.slice(0,-1) + " SANİYE" : d.slice(0,-1) + " DAKİKA";
+  };
+  grid.appendChild(b);
+});
+function getSignal() {
+  const pair = document.getElementById("pairSel").value;
+  const rsi = (35 + Math.random() * 35).toFixed(1);
+  const isCall = Number(rsi) >= 52;
+  const base = pair === "XAU/USD" ? 2628.4 : pair.includes("JPY") ? 156.42 : 1.0842;
+  const price = (base + (Math.random() - 0.5) * 0.004 * base).toFixed(pair === "XAU/USD" ? 2 : 5);
+  const conf = Math.floor(65 + Math.random() * 23);
+  document.getElementById("priceLbl").textContent = price;
+  document.getElementById("rsiVal").textContent = rsi;
+  document.getElementById("macdVal").textContent = isCall ? "Boğa Kesişimi" : "Ayı Kesişimi";
+  document.getElementById("emaVal").textContent = isCall ? "Trend Üstü" : "Trend Altı";
+  const el = document.getElementById("sigMain");
+  el.textContent = isCall ? "AL (CALL)" : "SAT (PUT)";
+  el.className = "sig-main " + (isCall ? "call" : "put");
+  document.getElementById("sigSub").textContent = `${pair} • ${curDur} • Güven: %${conf} (${mode})`;
+}
+</script>
+</body>
+</html>
